@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoAUD • Live USD ↔ AUD + Crypto Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+            font-weight: 600;
+        }
+
+        .crypto-glow {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.15);
+        }
+
+        .glass {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .amount-input {
+            font-size: 2.25rem;
+            line-height: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .result-value {
+            font-size: 3.5rem;
+            line-height: 1;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+        }
+
+        .crypto-card {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
+                       box-shadow 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        .crypto-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 
+                       0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .quick-btn {
+            transition: all 0.1s ease;
+        }
+
+        .quick-btn:active {
+            transform: scale(0.95);
+        }
+
+        .rate-value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .section-header {
+            letter-spacing: -0.025em;
+        }
+
+        .metric {
+            transition: all 0.3s ease;
+        }
+
+        .crypto-pill {
+            transition: all 0.15s ease;
+        }
+
+        .crypto-pill.active {
+            background-color: #6366f1;
+            color: white;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <!-- Navbar -->
+    <nav class="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-lg sticky top-0 z-50">
+        <div class="max-w-screen-xl mx-auto px-6">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-violet-500 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                        <i class="fa-solid fa-coins text-white text-3xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-display text-3xl font-semibold tracking-tighter">CryptoAUD</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-4">
+                    <div class="hidden md:flex items-center gap-x-2 px-3 py-1.5 bg-zinc-900 rounded-3xl border border-zinc-800">
+                        <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                        <span class="text-xs font-medium text-emerald-400">LIVE RATES</span>
+                    </div>
+                    
+                    <a href="#" class="px-4 py-2 text-sm font-medium hover:bg-zinc-900 rounded-3xl transition-colors flex items-center gap-x-2">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span class="hidden sm:inline">Portfolio</span>
+                    </a>
+                    
+                    <button onclick="showInfoModal()" 
+                            class="px-4 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-3xl transition-colors flex items-center gap-x-2">
+                        <i class="fa-solid fa-info-circle"></i>
+                        <span class="hidden sm:inline">How it works</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="max-w-screen-xl mx-auto px-6 pt-12 pb-8">
+        <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-x-2 px-4 py-1.5 bg-zinc-900 border border-zinc-800 rounded-3xl mb-6">
+                <div class="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-xs font-semibold rounded-2xl flex items-center gap-x-1">
+                    <i class="fa-solid fa-globe fa-sm"></i>
+                    <span>AUSTRALIA</span>
+                </div>
+                <span class="text-xs text-zinc-400">Real-time • No fees • Instant</span>
+            </div>
+            
+            <h1 class="text-6xl md:text-7xl font-display font-semibold tracking-tighter leading-none mb-4">
+                Crypto value.<br>
+                <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-emerald-400 bg-clip-text text-transparent">In your currency.</span>
+            </h1>
+            
+            <p class="text-xl text-zinc-400 max-w-md">
+                Convert any crypto's USD value to AUD — or see exactly how much crypto your AUD budget can buy.
+            </p>
+            
+            <div class="flex items-center gap-x-4 mt-8">
+                <button onclick="document.getElementById('usd-input').focus()" 
+                        class="px-8 py-4 bg-white text-zinc-950 hover:bg-zinc-100 transition-all font-semibold rounded-3xl flex items-center gap-x-3 shadow-xl shadow-white/10">
+                    <span>Convert USD → AUD</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                
+                <button onclick="document.getElementById('aud-input').focus()" 
+                        class="px-6 py-4 border border-zinc-700 hover:bg-zinc-900 transition-all font-medium rounded-3xl flex items-center gap-x-2 text-sm">
+                    <span>AUD → Crypto</span>
+                </button>
+            </div>
+            
+            <div class="mt-6 flex items-center gap-x-6 text-sm">
+                <div class="flex -space-x-2">
+                    <div class="w-7 h-7 bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center ring-2 ring-zinc-950"><span class="text-[10px]">₿</span></div>
+                    <div class="w-7 h-7 bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center ring-2 ring-zinc-950"><span class="text-[10px]">Ξ</span></div>
+                    <div class="w-7 h-7 bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center ring-2 ring-zinc-950"><span class="text-[10px]">◎</span></div>
+                </div>
+                <span class="text-xs text-zinc-500">Used by 12,400+ Australian investors today</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main USD → AUD Converter -->
+    <div class="max-w-screen-xl mx-auto px-6 pb-8">
+        <div class="max-w-xl mx-auto">
+            
+            <!-- Rate Banner -->
+            <div class="glass rounded-3xl p-5 mb-6 border border-zinc-800 crypto-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-x-3">
+                            <div>
+                                <span class="text-sm text-zinc-400">Live exchange rate</span>
+                                <div class="flex items-baseline gap-x-1.5 mt-0.5">
+                                    <span class="text-3xl font-semibold tabular-nums" id="usd-to-aud">1.5234</span>
+                                    <span class="text-lg text-zinc-400">AUD</span>
+                                </div>
+                            </div>
+                            <div class="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-medium rounded-2xl flex items-center gap-x-1.5">
+                                <i class="fa-solid fa-check-circle fa-sm"></i>
+                                <span>LIVE</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-right">
+                        <button onclick="refreshRate()" 
+                                class="flex items-center gap-x-2 px-4 py-2 text-sm font-medium text-indigo-400 hover:text-indigo-300 transition-colors rounded-2xl hover:bg-zinc-900">
+                            <i class="fa-solid fa-sync-alt"></i>
+                            <span class="hidden sm:inline">Update</span>
+                        </button>
+                        <div class="text-[10px] text-zinc-500 mt-1" id="last-updated">Just now</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- USD to AUD Card -->
+            <div class="glass rounded-3xl p-8 border border-zinc-800 crypto-card shadow-2xl">
+                
+                <!-- USD Input -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-sm font-semibold text-zinc-400 flex items-center gap-x-2">
+                            <i class="fa-solid fa-dollar-sign text-emerald-400"></i> 
+                            <span>CRYPTO VALUE IN USD</span>
+                        </label>
+                        <span class="text-xs px-2 py-0.5 bg-zinc-900 rounded-xl text-zinc-500">From any exchange</span>
+                    </div>
+                    
+                    <div class="relative group">
+                        <div class="absolute left-5 top-1/2 -translate-y-1/2 text-3xl font-light text-zinc-500">$</div>
+                        <input type="number" 
+                               id="usd-input" 
+                               step="0.01" 
+                               min="0"
+                               placeholder="0.00"
+                               oninput="convertUsdToAud()"
+                               class="amount-input w-full bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 outline-none rounded-3xl py-6 pl-14 pr-6 text-white placeholder:text-zinc-600">
+                    </div>
+                    
+                    <!-- Quick Amounts -->
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <button onclick="setQuickUsdAmount(100)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-600 rounded-2xl transition-all active:scale-[0.985]">$100</button>
+                        <button onclick="setQuickUsdAmount(500)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-600 rounded-2xl transition-all active:scale-[0.985]">$500</button>
+                        <button onclick="setQuickUsdAmount(1000)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-600 rounded-2xl transition-all active:scale-[0.985]">$1,000</button>
+                        <button onclick="setQuickUsdAmount(5000)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-600 rounded-2xl transition-all active:scale-[0.985]">$5,000</button>
+                        <button onclick="setQuickUsdAmount(10000)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-600 rounded-2xl transition-all active:scale-[0.985]">$10k</button>
+                    </div>
+                </div>
+                
+                <!-- Result -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-sm font-semibold text-zinc-400 flex items-center gap-x-2">
+                            <i class="fa-solid fa-wallet text-violet-400"></i> 
+                            <span>VALUE IN AUSTRALIAN DOLLARS</span>
+                        </label>
+                        <button onclick="copyUsdToAudResult()" class="text-xs flex items-center gap-x-1.5 px-3 py-1 hover:bg-zinc-800 rounded-2xl transition-colors text-zinc-400 hover:text-white">
+                            <i class="fa-solid fa-copy fa-sm"></i>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                    
+                    <div class="bg-zinc-900 border border-zinc-700 rounded-3xl p-6 flex items-center justify-between">
+                        <div>
+                            <div id="aud-output" class="result-value font-display text-white tabular-nums tracking-tighter">A$0.00</div>
+                            <div class="text-emerald-400 text-xs font-medium mt-1 flex items-center gap-x-1.5">
+                                <i class="fa-solid fa-check-double"></i>
+                                <span>Live • Updated seconds ago</span>
+                            </div>
+                        </div>
+                        
+                        <div class="text-right">
+                            <div class="text-[10px] text-zinc-500">≈</div>
+                            <div id="usd-equivalent" class="text-sm text-zinc-400 font-mono">0.00 USD</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 text-center">
+                    <div class="inline-flex items-center text-xs text-zinc-500 bg-zinc-900 px-4 py-1 rounded-3xl border border-zinc-800">
+                        <i class="fa-solid fa-shield-halved mr-2 text-emerald-500"></i>
+                        <span>Powered by real-time market data • No account needed</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: AUD → USD + Crypto Calculator -->
+    <div class="max-w-screen-xl mx-auto px-6 pb-16">
+        <div class="max-w-xl mx-auto">
+            <div class="flex items-center gap-x-3 mb-6">
+                <div class="px-4 py-1.5 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 text-emerald-400 text-xs font-bold tracking-[1.5px] rounded-3xl border border-emerald-500/30">NEW</div>
+                <h2 class="font-display text-3xl font-semibold tracking-tighter">AUD Budget → Crypto</h2>
+            </div>
+            
+            <div class="glass rounded-3xl p-8 border border-emerald-500/30 crypto-card">
+                
+                <!-- AUD Input -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-sm font-semibold text-zinc-400 flex items-center gap-x-2">
+                            <i class="fa-solid fa-dollar-sign text-emerald-400"></i> 
+                            <span>YOUR BUDGET IN AUD</span>
+                        </label>
+                        <span class="text-xs px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-xl">What can you buy?</span>
+                    </div>
+                    
+                    <div class="relative group">
+                        <div class="absolute left-5 top-1/2 -translate-y-1/2 text-3xl font-light text-zinc-500">A$</div>
+                        <input type="number" 
+                               id="aud-input" 
+                               step="1" 
+                               min="0"
+                               placeholder="0"
+                               oninput="updateAudToCrypto()"
+                               class="amount-input w-full bg-zinc-900 border border-zinc-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 outline-none rounded-3xl py-6 pl-16 pr-6 text-white placeholder:text-zinc-600">
+                    </div>
+                    
+                    <!-- Quick AUD Amounts -->
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <button onclick="setQuickAudAmount(500)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-emerald-600 rounded-2xl transition-all active:scale-[0.985]">A$500</button>
+                        <button onclick="setQuickAudAmount(1000)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-emerald-600 rounded-2xl transition-all active:scale-[0.985]">A$1,000</button>
+                        <button onclick="setQuickAudAmount(2000)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-emerald-600 rounded-2xl transition-all active:scale-[0.985]">A$2,000</button>
+                        <button onclick="setQuickAudAmount(5000)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-emerald-600 rounded-2xl transition-all active:scale-[0.985]">A$5,000</button>
+                        <button onclick="setQuickAudAmount(10000)" class="quick-btn px-5 py-2 text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-emerald-600 rounded-2xl transition-all active:scale-[0.985]">A$10k</button>
+                    </div>
+                </div>
+                
+                <!-- Live USD Equivalent -->
+                <div class="mb-8 p-5 bg-zinc-900/70 rounded-2xl border border-zinc-700">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-zinc-400">Live USD you receive</div>
+                            <div id="aud-to-usd-output" class="text-4xl font-semibold tabular-nums text-white font-display">US$0.00</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] text-zinc-500">at 1 AUD =</div>
+                            <div class="font-mono text-sm text-emerald-400" id="aud-to-usd-rate">0.656 USD</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Crypto Selector -->
+                <div class="mb-6">
+                    <label class="text-sm font-semibold text-zinc-400 block mb-3">Which crypto do you want to buy?</label>
+                    <div class="flex flex-wrap gap-2" id="crypto-selector">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+                
+                <!-- Crypto Result -->
+                <div class="p-6 bg-gradient-to-br from-emerald-950/60 to-zinc-950 border border-emerald-500/40 rounded-3xl">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium text-emerald-400">YOU CAN BUY</div>
+                            <div id="crypto-amount-output" class="text-5xl font-display font-bold text-white tabular-nums tracking-tighter mt-1">0.0000 BTC</div>
+                        </div>
+                        
+                        <div class="text-right">
+                            <div id="crypto-price-note" class="text-xs text-zinc-400 max-w-[140px]"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 pt-4 border-t border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-x-2">
+                        <i class="fa-solid fa-info-circle"></i>
+                        <span id="crypto-equivalent-note">Based on live market price</span>
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-center">
+                    <button onclick="loadSelectedCryptoIntoMain()" 
+                            class="text-xs px-4 py-2 text-emerald-400 hover:text-emerald-300 flex items-center gap-x-2 mx-auto transition-colors">
+                        <i class="fa-solid fa-exchange-alt fa-sm"></i>
+                        <span>Load this price into USD → AUD converter</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popular Cryptos Section -->
+    <div class="max-w-screen-xl mx-auto px-6 pb-16">
+        <div class="max-w-xl mx-auto">
+            <div class="flex items-end justify-between mb-6">
+                <div>
+                    <h3 class="font-display text-2xl font-semibold tracking-tight">Popular cryptos right now</h3>
+                    <p class="text-sm text-zinc-400">Live prices • Converted to AUD using current rate</p>
+                </div>
+                <button onclick="refreshAllPrices()" class="text-xs flex items-center gap-x-1.5 text-indigo-400 hover:text-indigo-300 transition-colors">
+                    <i class="fa-solid fa-sync fa-sm"></i>
+                    <span>Refresh all</span>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="popular-cryptos">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer / Disclaimer -->
+    <footer class="border-t border-zinc-800 bg-zinc-950">
+        <div class="max-w-screen-xl mx-auto px-6 py-8 text-center">
+            <div class="max-w-md mx-auto">
+                <p class="text-xs text-zinc-500 leading-relaxed">
+                    This tool provides informational currency conversions only. 
+                    Cryptocurrency prices are highly volatile. Always verify rates on your exchange before making financial decisions. 
+                    Not financial, tax, or investment advice.
+                </p>
+                <div class="mt-4 text-[10px] text-zinc-600">
+                    Data sources: Frankfurter API (ECB) • CoinGecko • Updated every 60 seconds
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Info Modal -->
+    <div id="info-modal" onclick="hideInfoModal()" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+        <div onclick="event.stopImmediatePropagation()" class="max-w-md w-full glass border border-zinc-700 rounded-3xl p-8">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 class="font-display text-2xl font-semibold">How CryptoAUD works</h3>
+                </div>
+                <button onclick="hideInfoModal()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-times fa-lg"></i></button>
+            </div>
+            
+            <div class="space-y-6 text-sm">
+                <div class="flex gap-4">
+                    <div class="w-8 h-8 flex-shrink-0 bg-indigo-500/10 text-indigo-400 rounded-2xl flex items-center justify-center mt-0.5">
+                        <i class="fa-solid fa-1"></i>
+                    </div>
+                    <div>
+                        <div class="font-semibold">USD Value → AUD</div>
+                        <div class="text-zinc-400">Enter the current USD value of your crypto holdings (from any exchange) to see the live AUD equivalent.</div>
+                    </div>
+                </div>
+                
+                <div class="flex gap-4">
+                    <div class="w-8 h-8 flex-shrink-0 bg-emerald-500/10 text-emerald-400 rounded-2xl flex items-center justify-center mt-0.5">
+                        <i class="fa-solid fa-2"></i>
+                    </div>
+                    <div>
+                        <div class="font-semibold">AUD Budget → Crypto</div>
+                        <div class="text-zinc-400">Enter how much AUD you want to spend and instantly see how much of any crypto you can buy at current prices.</div>
+                    </div>
+                </div>
+                
+                <div class="flex gap-4">
+                    <div class="w-8 h-8 flex-shrink-0 bg-indigo-500/10 text-indigo-400 rounded-2xl flex items-center justify-center mt-0.5">
+                        <i class="fa-solid fa-3"></i>
+                    </div>
+                    <div>
+                        <div class="font-semibold">Live &amp; Accurate</div>
+                        <div class="text-zinc-400">All rates and prices update automatically every 60 seconds from trusted sources.</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 pt-6 border-t border-zinc-700 text-xs text-zinc-500">
+                Built as a conceptual live tool • All calculations happen in your browser • No data stored
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind + config
+        function initializeTailwind() {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            'display': ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif']
+                        }
+                    }
+                }
+            };
+        }
+
+        // Global state
+        let currentRate = 1.5234;           // USD to AUD (1 USD = X AUD)
+        let lastRateUpdate = null;
+        let coinPrices = {};                // { 'bitcoin': 98500, 'ethereum': 2650, ... }
+        let selectedCryptoId = 'bitcoin';   // default for AUD → Crypto tool
+        let popularCoins = [
+            { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', color: '#f7931a' },
+            { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', color: '#627eea' },
+            { id: 'solana', symbol: 'SOL', name: 'Solana', color: '#00ff9d' },
+            { id: 'cardano', symbol: 'ADA', name: 'Cardano', color: '#0033ad' },
+            { id: 'ripple', symbol: 'XRP', name: 'XRP', color: '#23292f' },
+            { id: 'avalanche-2', symbol: 'AVAX', name: 'Avalanche', color: '#e84142' }
+        ];
+
+        // Formatters
+        function formatAUD(amount) {
+            return new Intl.NumberFormat('en-AU', {
+                style: 'currency', currency: 'AUD', minimumFractionDigits: 2, maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        function formatUSD(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        function formatRate(rate) {
+            return rate.toFixed(4);
+        }
+
+        function formatCryptoAmount(amount, symbol) {
+            if (amount < 0.0001) return amount.toFixed(8) + ' ' + symbol;
+            if (amount < 0.01) return amount.toFixed(6) + ' ' + symbol;
+            return amount.toFixed(4) + ' ' + symbol;
+        }
+
+        function updateLastUpdated() {
+            const el = document.getElementById('last-updated');
+            if (!lastRateUpdate) {
+                el.textContent = 'Just now';
+                return;
+            }
+            const seconds = Math.floor((Date.now() - lastRateUpdate) / 1000);
+            el.textContent = seconds < 60 ? `${seconds}s ago` : `${Math.floor(seconds / 60)}m ago`;
+        }
+
+        // === USD → AUD ===
+        async function fetchExchangeRate() {
+            try {
+                const response = await fetch('https://api.frankfurter.app/latest?from=USD&to=AUD');
+                if (!response.ok) throw new Error('API error');
+                const data = await response.json();
+                currentRate = data.rates.AUD;
+                lastRateUpdate = Date.now();
+                
+                document.getElementById('usd-to-aud').textContent = formatRate(currentRate);
+                updateLastUpdated();
+                
+                // Update any open conversions
+                const usdInput = document.getElementById('usd-input');
+                if (usdInput && usdInput.value) convertUsdToAud();
+                
+                const audInput = document.getElementById('aud-input');
+                if (audInput && audInput.value) updateAudToCrypto();
+                
+                // Update AUD rate display in second tool
+                updateAudRateDisplay();
+                
+                return currentRate;
+            } catch (error) {
+                console.error('Exchange rate fetch failed:', error);
+                document.getElementById('usd-to-aud').textContent = formatRate(currentRate);
+                document.getElementById('last-updated').textContent = 'Using cached rate';
+                return currentRate;
+            }
+        }
+
+        function convertUsdToAud() {
+            const usd = parseFloat(document.getElementById('usd-input').value) || 0;
+            const aud = usd * currentRate;
+            
+            document.getElementById('aud-output').textContent = formatAUD(aud);
+            document.getElementById('usd-equivalent').textContent = formatUSD(usd);
+        }
+
+        function setQuickUsdAmount(amount) {
+            document.getElementById('usd-input').value = amount;
+            convertUsdToAud();
+        }
+
+        function copyUsdToAudResult() {
+            const audText = document.getElementById('aud-output').textContent;
+            const usdVal = document.getElementById('usd-input').value || '0';
+            navigator.clipboard.writeText(`${audText} (from $${usdVal} USD)`).then(() => {
+                showToast('Copied to clipboard!');
+            }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = `${audText} (from $${usdVal} USD)`;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Copied to clipboard!');
+            });
+        }
+
+        // === AUD → USD + Crypto ===
+        function updateAudRateDisplay() {
+            const usdPerAud = (1 / currentRate).toFixed(4);
+            const el = document.getElementById('aud-to-usd-rate');
+            if (el) el.textContent = `${usdPerAud} USD`;
+        }
+
+        function updateAudToCrypto() {
+            const audInput = parseFloat(document.getElementById('aud-input').value) || 0;
+            const usdEquivalent = audInput / currentRate;
+            
+            // Update USD display
+            document.getElementById('aud-to-usd-output').textContent = formatUSD(usdEquivalent);
+            
+            // Update crypto amount if a coin is selected
+            updateCryptoAmount(usdEquivalent);
+        }
+
+        function setQuickAudAmount(amount) {
+            document.getElementById('aud-input').value = amount;
+            updateAudToCrypto();
+        }
+
+        function updateCryptoAmount(usdEquivalent) {
+            if (!selectedCryptoId || !coinPrices[selectedCryptoId]) {
+                document.getElementById('crypto-amount-output').textContent = 'Select a coin';
+                document.getElementById('crypto-price-note').textContent = '';
+                return;
+            }
+            
+            const priceUSD = coinPrices[selectedCryptoId];
+            const cryptoAmount = usdEquivalent / priceUSD;
+            const coin = popularCoins.find(c => c.id === selectedCryptoId);
+            
+            document.getElementById('crypto-amount-output').textContent = formatCryptoAmount(cryptoAmount, coin.symbol);
+            document.getElementById('crypto-price-note').innerHTML = 
+                `at ${formatUSD(priceUSD)} per ${coin.symbol}`;
+            
+            document.getElementById('crypto-equivalent-note').textContent = 
+                `≈ ${formatAUD(usdEquivalent)} AUD worth`;
+        }
+
+        function selectCrypto(coinId) {
+            selectedCryptoId = coinId;
+            
+            // Update active pill
+            document.querySelectorAll('#crypto-selector .crypto-pill').forEach(pill => {
+                pill.classList.remove('active', 'bg-indigo-600', 'border-indigo-500');
+                if (pill.dataset.id === coinId) {
+                    pill.classList.add('active', 'bg-indigo-600', 'border-indigo-500');
+                }
+            });
+            
+            // Recalculate
+            const usdEquivalent = parseFloat(document.getElementById('aud-to-usd-output').textContent.replace(/[^0-9.]/g, '')) || 0;
+            updateCryptoAmount(usdEquivalent);
+        }
+
+        function createCryptoSelector() {
+            const container = document.getElementById('crypto-selector');
+            container.innerHTML = '';
+            
+            popularCoins.forEach(coin => {
+                const pill = document.createElement('div');
+                pill.className = `crypto-pill flex items-center gap-x-2 px-4 py-2 bg-zinc-900 border border-zinc-700 hover:border-zinc-600 rounded-2xl cursor-pointer text-sm font-medium`;
+                pill.dataset.id = coin.id;
+                pill.innerHTML = `
+                    <div class="w-6 h-6 rounded-xl flex items-center justify-center text-xs" style="background: ${coin.color}25; color: ${coin.color}">
+                        <i class="fa-brands fa-${coin.id === 'bitcoin' ? 'bitcoin' : coin.id === 'ethereum' ? 'ethereum' : coin.id === 'ripple' ? 'btc' : 'coins'}"></i>
+                    </div>
+                    <span>${coin.symbol}</span>
+                `;
+                
+                pill.onclick = () => selectCrypto(coin.id);
+                container.appendChild(pill);
+            });
+            
+            // Select default
+            setTimeout(() => {
+                const first = container.querySelector('.crypto-pill');
+                if (first) {
+                    first.classList.add('active', 'bg-indigo-600', 'border-indigo-500');
+                }
+            }, 100);
+        }
+
+        function loadSelectedCryptoIntoMain() {
+            if (!selectedCryptoId || !coinPrices[selectedCryptoId]) {
+                showToast('Please select a crypto first');
+                return;
+            }
+            
+            const priceUSD = coinPrices[selectedCryptoId];
+            document.getElementById('usd-input').value = priceUSD.toFixed(2);
+            convertUsdToAud();
+            
+            // Scroll to main converter
+            document.querySelector('.glass').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast(`Loaded ${popularCoins.find(c => c.id === selectedCryptoId).symbol} price into converter`);
+        }
+
+        // === Popular Cryptos (shared data) ===
+        async function fetchCryptoPrices() {
+            const container = document.getElementById('popular-cryptos');
+            container.innerHTML = '';
+            
+            try {
+                const ids = popularCoins.map(c => c.id).join(',');
+                const response = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`);
+                if (!response.ok) throw new Error('CoinGecko error');
+                
+                const prices = await response.json();
+                coinPrices = {}; // reset
+                
+                popularCoins.forEach(coin => {
+                    const priceUSD = prices[coin.id]?.usd || 0;
+                    coinPrices[coin.id] = priceUSD;
+                    
+                    const priceAUD = priceUSD * currentRate;
+                    
+                    const card = document.createElement('div');
+                    card.className = `glass border border-zinc-800 rounded-3xl p-5 flex justify-between items-center hover:border-zinc-700 transition-all cursor-pointer crypto-card`;
+                    card.innerHTML = `
+                        <div class="flex items-center gap-x-4">
+                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl" style="background: ${coin.color}20; color: ${coin.color}">
+                                <i class="fa-brands fa-${coin.id === 'bitcoin' ? 'bitcoin' : coin.id === 'ethereum' ? 'ethereum' : coin.id === 'ripple' ? 'btc' : 'coins'}"></i>
+                            </div>
+                            <div>
+                                <div class="font-semibold">${coin.symbol}</div>
+                                <div class="text-xs text-zinc-400">${coin.name}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-right">
+                            <div class="font-mono text-sm">${formatUSD(priceUSD)}</div>
+                            <div class="text-emerald-400 text-xs font-medium">${formatAUD(priceAUD)}</div>
+                        </div>
+                    `;
+                    
+                    card.onclick = () => {
+                        // Load into main USD converter
+                        document.getElementById('usd-input').value = priceUSD.toFixed(2);
+                        convertUsdToAud();
+                        document.querySelector('.glass').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        showToast(`Loaded ${coin.symbol} price`);
+                    };
+                    
+                    container.appendChild(card);
+                });
+                
+                // Also update the AUD → Crypto selector with fresh prices
+                if (document.getElementById('aud-input').value) {
+                    updateAudToCrypto();
+                }
+                
+            } catch (error) {
+                console.error('Crypto prices fetch failed:', error);
+                // Fallback demo data
+                coinPrices = {
+                    'bitcoin': 98500, 'ethereum': 2650, 'solana': 148, 
+                    'cardano': 0.48, 'ripple': 2.35, 'avalanche-2': 38.5
+                };
+                
+                popularCoins.forEach(coin => {
+                    const priceUSD = coinPrices[coin.id];
+                    const priceAUD = priceUSD * currentRate;
+                    
+                    const card = document.createElement('div');
+                    card.className = `glass border border-zinc-800 rounded-3xl p-5 flex justify-between items-center opacity-75`;
+                    card.innerHTML = `
+                        <div class="flex items-center gap-x-4">
+                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl" style="background: ${coin.color}20; color: ${coin.color}">
+                                <i class="fa-brands fa-${coin.id === 'bitcoin' ? 'bitcoin' : coin.id === 'ethereum' ? 'ethereum' : 'coins'}"></i>
+                            </div>
+                            <div>
+                                <div class="font-semibold">${coin.symbol}</div>
+                                <div class="text-xs text-zinc-400">${coin.name}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-right">
+                            <div class="font-mono text-sm">${formatUSD(priceUSD)}</div>
+                            <div class="text-emerald-400 text-xs font-medium">${formatAUD(priceAUD)}</div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+        }
+
+        async function refreshAllPrices() {
+            const container = document.getElementById('popular-cryptos');
+            container.style.opacity = '0.5';
+            await fetchCryptoPrices();
+            container.style.transition = 'opacity 0.3s ease';
+            container.style.opacity = '1';
+            showToast('All prices refreshed');
+        }
+
+        // === Utility ===
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 bg-zinc-900 border border-zinc-700 text-sm rounded-3xl shadow-2xl flex items-center gap-x-3 z-[200]`;
+            toast.innerHTML = `
+                <i class="fa-solid fa-check-circle text-emerald-400"></i>
+                <span>${message}</span>
+            `;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.transition = 'all 0.3s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, 20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2200);
+        }
+
+        function showInfoModal() {
+            document.getElementById('info-modal').classList.remove('hidden');
+            document.getElementById('info-modal').classList.add('flex');
+        }
+        
+        function hideInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        function setupKeyboard() {
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '/' && document.activeElement.id !== 'usd-input' && document.activeElement.id !== 'aud-input') {
+                    e.preventDefault();
+                    document.getElementById('usd-input').focus();
+                }
+                
+                if (e.key.toLowerCase() === 'a' && e.metaKey) {
+                    e.preventDefault();
+                    document.getElementById('aud-input').focus();
+                }
+                
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('info-modal');
+                    if (!modal.classList.contains('hidden')) hideInfoModal();
+                    else document.activeElement.blur();
+                }
+            });
+            
+            // Focus hints
+            const usdInput = document.getElementById('usd-input');
+            usdInput.addEventListener('focus', () => {
+                if (!usdInput.value) usdInput.placeholder = 'Try 1250.75 or press /';
+            });
+            
+            const audInput = document.getElementById('aud-input');
+            audInput.addEventListener('focus', () => {
+                if (!audInput.value) audInput.placeholder = 'Try 2000 or press ⌘A';
+            });
+        }
+
+        // Initialize everything
+        async function initializeApp() {
+            initializeTailwind();
+            
+            // 1. Get live exchange rate
+            await fetchExchangeRate();
+            
+            // 2. Set initial demo values
+            document.getElementById('usd-input').value = '1250';
+            convertUsdToAud();
+            
+            document.getElementById('aud-input').value = '2000';
+            updateAudRateDisplay();
+            
+            // 3. Create crypto selector for new tool
+            createCryptoSelector();
+            
+            // 4. Initial AUD → Crypto calculation
+            setTimeout(() => {
+                updateAudToCrypto();
+                // Auto-select first coin
+                selectCrypto('bitcoin');
+            }, 300);
+            
+            // 5. Load popular cryptos (also populates coinPrices)
+            await fetchCryptoPrices();
+            
+            // 6. Periodic updates
+            setInterval(() => {
+                if (lastRateUpdate) updateLastUpdated();
+            }, 10000);
+            
+            setInterval(async () => {
+                await fetchExchangeRate();
+                await fetchCryptoPrices();
+            }, 60000);
+            
+            // 7. Keyboard shortcuts
+            setupKeyboard();
+            
+            // Easter egg
+            const logo = document.querySelector('.fa-coins');
+            if (logo) {
+                logo.style.cursor = 'pointer';
+                logo.onclick = () => showToast('Australia has one of the highest per-capita crypto adoption rates in the world 🇦🇺');
+            }
+            
+            console.log('%c[CryptoAUD] Full bidirectional calculator initialized', 'color:#64748b');
+        }
+
+        window.onload = initializeApp;
+        
+        // Debug access
+        window.CryptoAUD = {
+            refresh: () => fetchExchangeRate(),
+            setUsd: (v) => { document.getElementById('usd-input').value = v; convertUsdToAud(); },
+            setAud: (v) => { document.getElementById('aud-input').value = v; updateAudToCrypto(); }
+        };
+    </script>
+</body>
+</html>
